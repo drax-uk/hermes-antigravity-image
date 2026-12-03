@@ -1,2 +1,49 @@
+# Python
 __pycache__/
-*.pyc
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+*.egg-info/
+build/
+dist/
+
+# Secrets and local config — never commit
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+id_*
+*-oauth-token
+plugin-secrets.json
+launch_config.json
+secrets*.json
+.git-credentials
+
+# Generated output, logs, debug dumps (may contain prompts or images)
+*.log
+logs/
+*.jsonl
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.gif
+agy-img-*/
+debug-prompts/
+out/
+tmp/
+
+# Editors / OS
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+Thumbs.db
