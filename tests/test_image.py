@@ -90,6 +90,60 @@ class ChildEnvTest(unittest.TestCase):
         self.assertNotIn("OPENROUTER_API_KEY", captured["kw"]["env"])
 
 
+class SandboxTest(unittest.TestCase):
+    def argv(self, home="/home/u"):
+        return _agy.sandbox_argv(["/opt/agy/agy", "-p", "hi"], Path("/home/u/.hermes/cache/scratch/agy-img-1"),
+                                 home=Path(home), bwrap="/usr/bin/bwrap", uid=1000)
+
+    def test_home_is_hidden_and_only_agy_state_and_workspace_are_bound(self):
+        a = self.argv()
+        joined = " ".join(a)
+        self.assertEqual(a[0], "/usr/bin/bwrap")
+        self.assertIn("--tmpfs /home", joined)
+        self.assertIn("--unshare-all", a)
+        binds = [(a[i], a[i + 1]) for i, x in enumerate(a) if x in ("--bind", "--ro-bind", "--bind-try", "--ro-bind-try")]
+        sources = {s for _, s in [(f, src) for f, src in binds]}
+        self.assertEqual(sources, {"/usr", "/etc", "/home/u/.gemini", "/home/u/.config/antigravity", "/opt/agy/agy",
+                                   "/home/u/.hermes/cache/scratch/agy-img-1", "/run/user/1000/bus",
+                                   "/run/systemd/resolve"})
+        self.assertNotIn("/home/u", sources)
+        self.assertEqual(a[a.index("--") + 1:], ["/opt/agy/agy", "-p", "hi"])
+        # every bind must come after the tmpfs that hides $HOME
+        self.assertLess(a.index("/home"), a.index("/home/u/.gemini"))
+
+    def test_home_outside_slash_home_is_also_hidden(self):
+        self.assertIn("/root", [a for i, a in enumerate(self.argv("/root")) if i and self.argv("/root")[i - 1] == "--tmpfs"])
+
+    def _run(self, env, bwrap):
+        captured = {}
+
+        class P:
+            pid = 1
+
+            def __init__(self, cmd, **kw):
+                captured["cmd"] = cmd
+
+            def communicate(self, timeout=None):
+                return "", ""
+
+        with patch.dict(os.environ, env), patch.object(_agy, "agy_path", return_value="/bin/true"), \
+             patch.object(_agy, "bwrap_path", return_value=bwrap), patch.object(_agy.subprocess, "Popen", P):
+            res = _agy.run_agy("hi", cwd=Path("."))
+        return res, captured.get("cmd")
+
+    def test_refuses_without_bwrap(self):
+        res, cmd = self._run({"ANTIGRAVITY_IMAGE_SANDBOX": ""}, None)
+        self.assertFalse(res["ok"])
+        self.assertIsNone(cmd)
+        self.assertIn("sandbox unavailable", _agy.classify_error(res["error"]))
+
+    def test_sandboxed_by_default_and_off_only_when_explicit(self):
+        _, cmd = self._run({"ANTIGRAVITY_IMAGE_SANDBOX": ""}, "/usr/bin/bwrap")
+        self.assertEqual(cmd[0], "/usr/bin/bwrap")
+        _, cmd = self._run({"ANTIGRAVITY_IMAGE_SANDBOX": "off"}, "/usr/bin/bwrap")
+        self.assertEqual(cmd[0], "/bin/true")
+
+
 class ParseStreamTest(unittest.TestCase):
     def test_collects_conversation_and_subagents(self):
         lines = [

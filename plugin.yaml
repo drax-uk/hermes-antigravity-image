@@ -1,10 +1,9 @@
 name: antigravity-image
 version: "0.3.0"
-description: "Hermes image_gen backend `antigravity`: generates images with the signed-in Antigravity CLI's (agy) built-in image-generator subagent, on your Antigravity subscription quota. No API key. agy runs headless without permission bypass and with a minimal environment; reference images pass Hermes' SSRF and read guards and must be real images. Prompts and reference images are sent to Google through agy. Hardened fork of the companion plugin in himanusia/hermes-antigravity-multiaccount."
+description: "Hermes image_gen backend `antigravity`: generates images with the signed-in Antigravity CLI's (agy) built-in image-generator subagent, on your Antigravity subscription quota. No API key. agy runs headless inside a bubblewrap sandbox (only its own state and the workspace are visible), without permission bypass and with a minimal environment; reference images pass Hermes' SSRF and read guards and must be real images. Prompts and reference images are sent to Google through agy. Hardened fork of the companion plugin in himanusia/hermes-antigravity-multiaccount."
 author: "Drax (fork of himanusia)"
 license: MIT
 kind: standalone
 platforms:
   - linux
-  - macos
 requires_hermes: ">=0.21.0"

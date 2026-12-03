@@ -26,6 +26,7 @@ login lives in the keyring, so the gateway needs a D-Bus session.
 |---|---|---|
 | `ANTIGRAVITY_IMAGE_MODEL` | `gemini-4-neon-low` | Orchestrating model passed to `agy --model` (see `agy models`). |
 | `ANTIGRAVITY_AGY_PATH` | `agy` on PATH | agy executable. |
+| `ANTIGRAVITY_IMAGE_SANDBOX` | `bwrap` | `off` disables the sandbox (not recommended). |
 
 ## Changes from upstream
 
@@ -39,14 +40,24 @@ login lives in the keyring, so the gateway needs a D-Bus session.
 - Dropped: multi-account rotation (which imported code from another plugin's directory), the `hermes antigravity` CLI and speech-to-text.
 - Default model updated to one current accounts actually offer.
 
-## Known limitation (work in progress)
+## Sandbox (Linux, required)
 
-Headless `agy` (1.5.x, default Auto mode) can **read** files outside its workspace, and
-neither `allowNonWorkspaceAccess: false` nor `permissions.deny` `read_file(...)` rules passed via
-`--settings` stopped it in testing. Shell commands and outside writes are refused. Until agy is
-sandboxed at the OS level, a prompt-injected image request could make agy read a local file
-and send it to Google as model context. As a mitigation, this plugin never returns agy's reply
-or raw error text to Hermes. Only an image or a fixed error message comes back.
+Headless `agy` (1.5.x, default Auto mode) **reads** files outside its workspace without
+asking, and neither `allowNonWorkspaceAccess: false` nor `permissions.deny` `read_file(...)`
+rules passed via `--settings` stop it. So this plugin runs agy inside
+[bubblewrap](https://github.com/containers/bubblewrap) (`sudo apt install bubblewrap`):
+
+- `$HOME`, `/tmp` and `/run` are empty; only `~/.gemini` (agy's own state and generated
+  images), `~/.config/antigravity` and the per-call workspace are mounted back.
+- `/usr` and `/etc` are read-only; network, the D-Bus session socket (keyring login) and
+  systemd-resolved (DNS) are available.
+- If `bwrap` is missing the call fails. `ANTIGRAVITY_IMAGE_SANDBOX=off` runs agy unsandboxed
+  and is not recommended.
+
+Still visible to agy inside the sandbox: its own past conversations in `~/.gemini`, and the
+D-Bus session bus. agy cannot run shell commands headless, so the bus is not reachable
+through its file tools. In addition, agy's reply text and raw errors are never returned to
+Hermes. Only an image or a fixed error message comes back. macOS is not supported (no bwrap).
 
 ## Privacy
 
