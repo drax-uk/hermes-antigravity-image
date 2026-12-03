@@ -40,6 +40,23 @@ debug-prompts/
 out/
 tmp/
 
+# Agent / assistant working files (local only)
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+HERMES.md
+.hermes.md
+.hermes/
+.claude/
+.codex/
+.cursor/
+.cursorrules
+.agents/
+NOTES*.md
+TODO*
+docs/plans/
+docs/progress*
+
 # Editors / OS
 .vscode/
 .idea/
