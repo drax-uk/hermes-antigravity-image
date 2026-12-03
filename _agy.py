@@ -120,6 +120,28 @@ def run_agy(prompt: str, *, cwd: Path, model: Optional[str] = None, timeout: flo
             "subagent_ids": parsed["subagent_ids"], "error": err}
 
 
+_KNOWN_ERRORS = (
+    ("timed out", "timed out"),
+    ("not logged in", "not signed in (run `agy` once to sign in)"),
+    ("not authenticated", "not signed in (run `agy` once to sign in)"),
+    ("resource_exhausted", "quota exhausted"),
+    ("quota", "quota exhausted"),
+    ("not eligible", "account not eligible for Antigravity"),
+    ("invalid model", "invalid model (check ANTIGRAVITY_IMAGE_MODEL against `agy models`)"),
+    ("binary not found", "agy binary not found"),
+    ("cannot start agy", "agy could not be started"),
+)
+
+
+def classify_error(error: str) -> str:
+    """Map agy's raw error text to a fixed message so no free-form agy output reaches Hermes."""
+    low = (error or "").lower()
+    for needle, message in _KNOWN_ERRORS:
+        if needle in low:
+            return message
+    return "unknown error (see agy's log at ~/.gemini/antigravity-cli/cli.log)"
+
+
 def brain_files(conversation_ids: List[str], suffixes: tuple, *, newer_than: float = 0.0,
                 home: Optional[Path] = None) -> List[Path]:
     """Regular files agy saved as artifacts for these conversations, newest first."""

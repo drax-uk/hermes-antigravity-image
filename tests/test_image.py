@@ -154,6 +154,25 @@ class ImageProviderTest(unittest.TestCase):
         self.assertFalse(out["success"])
         self.assertEqual(out["error_type"], "no_image")
 
+    def test_agy_reply_and_raw_error_never_reach_hermes(self):
+        secret = "OPENROUTER_API_KEY=sk-leaked"
+        with FakeHome():
+            for res in (ok("main", response=secret),
+                        {"ok": False, "conversation_id": "main", "response": secret,
+                         "subagent_ids": [], "error": "boom " + secret},
+                        {"ok": False, "conversation_id": "", "response": "", "subagent_ids": [],
+                         "error": secret}):
+                with patch.object(_agy, "agy_path", return_value="/bin/agy"), \
+                     patch.object(_agy, "run_agy", return_value=res):
+                    out = self.gen("a cat")
+                self.assertFalse(out["success"])
+                self.assertNotIn("sk-leaked", json.dumps(out))
+
+    def test_known_errors_are_mapped(self):
+        self.assertEqual(_agy.classify_error("RESOURCE_EXHAUSTED (code 429)"), "quota exhausted")
+        self.assertIn("unknown error", _agy.classify_error("random text with sk-123"))
+        self.assertNotIn("sk-123", _agy.classify_error("random text with sk-123"))
+
     def test_empty_prompt_rejected(self):
         self.assertFalse(self.gen("  ")["success"])
 

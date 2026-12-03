@@ -39,6 +39,15 @@ login lives in the keyring, so the gateway needs a D-Bus session.
 - Dropped: multi-account rotation (which imported code from another plugin's directory), the `hermes antigravity` CLI and speech-to-text.
 - Default model updated to one current accounts actually offer.
 
+## Known limitation (work in progress)
+
+Headless `agy` (1.5.x, default Auto mode) can **read** files outside its workspace, and
+neither `allowNonWorkspaceAccess: false` nor `permissions.deny` `read_file(...)` rules passed via
+`--settings` stopped it in testing. Shell commands and outside writes are refused. Until agy is
+sandboxed at the OS level, a prompt-injected image request could make agy read a local file
+and send it to Google as model context. As a mitigation, this plugin never returns agy's reply
+or raw error text to Hermes. Only an image or a fixed error message comes back.
+
 ## Privacy
 
 Prompts and reference images are sent to Google through agy and count against

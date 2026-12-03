@@ -185,7 +185,7 @@ class AntigravityImageGenProvider(ImageGenProvider):
             res = _agy.run_agy(build_prompt(prompt, aspect, staged, bool(image_url)), cwd=workdir,
                                timeout=timeout)
             if not res["conversation_id"]:
-                return fail(res["error"] or "agy returned no conversation", "provider_error")
+                return fail("agy failed: " + _agy.classify_error(res["error"]), "provider_error")
             files = _agy.brain_files([res["conversation_id"], *res["subagent_ids"]], _SUFFIXES,
                                      newer_than=started)
             for path in files:
@@ -199,7 +199,12 @@ class AntigravityImageGenProvider(ImageGenProvider):
                 return success_response(image=str(saved), model=MODEL_ID, prompt=prompt, aspect_ratio=aspect,
                                         provider=PROVIDER, modality="image" if staged else "text",
                                         extra={"agy_conversation_id": res["conversation_id"]})
-            detail = res["error"] or f"agy produced no image. Reply: {res['response'][:300]}"
+            # Never echo agy's reply text back to Hermes: headless agy can read files outside
+            # its workspace, so a prompt-injected reply could carry file contents into the chat.
+            if res["ok"]:
+                detail = "agy finished but produced no image"
+            else:
+                detail = "agy failed: " + _agy.classify_error(res["error"])
             return fail(detail, "no_image")
         finally:
             shutil.rmtree(workdir, ignore_errors=True)
