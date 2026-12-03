@@ -1,11 +1,10 @@
-name: antigravity-companion
-version: "0.2.0"
-description: "Companion for the antigravity-subscription-directsdk provider. Registers image_gen and stt provider `antigravity` (agy image-generator subagent and audio transcription, served by the same multi-account rotation as the provider) and the `hermes antigravity` CLI. Lists Antigravity accounts with subscription eligibility and remaining quota, runs the official agy binary as a stored account, and inspects per-account quota. Reads the same on-disk contract as the provider (account registry plus one isolated HOME per account) and never prints tokens."
-author: "himanusia"
+name: antigravity-image
+version: "0.3.0"
+description: "Hermes image_gen backend `antigravity`: generates images with the signed-in Antigravity CLI's (agy) built-in image-generator subagent, on your Antigravity subscription quota. No API key. agy runs headless without permission bypass and with a minimal environment; reference images pass Hermes' SSRF and read guards and must be real images. Prompts and reference images are sent to Google through agy. Hardened fork of the companion plugin in himanusia/hermes-antigravity-multiaccount."
+author: "Drax (fork of himanusia)"
 license: MIT
 kind: standalone
 platforms:
   - linux
   - macos
-  - windows
 requires_hermes: ">=0.21.0"
